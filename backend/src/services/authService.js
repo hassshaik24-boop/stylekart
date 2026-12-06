@@ -1,4 +1,5 @@
 const bcrypt = require("bcrypt");
+const jwt=require("jsonwebtoken")
 const User = require("../models/UserModel");
 
 function httpError(message, statusCode) {
@@ -6,7 +7,29 @@ function httpError(message, statusCode) {
   err.statusCode = statusCode;
   return err;
 }
-
+async function loginUser({email,password}){
+  if(typeof email!="string" ||typeof password!="string"){
+    throw httpError("Invalid input", 400);
+  }
+  const normalizedEmail=email.toLowerCase().trim();
+  const user=await User.findOne({normalizedEmail}).select("+password");
+  if(!user)throw httpError("Invalid credentials",401);
+  const isMatch=await bcrypt.compare(password,user.password);
+  if(!isMatch) throw httpError("Invalid credentials", 401);
+  const accessToken=jwt.sign(
+    {id:user._id,role:user.role},
+     process.env.JWT_ACCESS_SECRET,
+    { expiresIn: "15m" }
+  );
+  const refreshToken = jwt.sign(
+    { id: user._id },
+    process.env.JWT_REFRESH_SECRET,
+    { expiresIn: "7d" }
+  );
+  const safeUser=user.toObject();
+  delete safeUser.password;
+  return {user:safeUser,accessToken,refreshToken};
+}
 async function registerUser({ name, email, password }) {
   // 1. Type check: {"$ne": null} jaise objects ko rokta hai (Mongo injection)
   if (
