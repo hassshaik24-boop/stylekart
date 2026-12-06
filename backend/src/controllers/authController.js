@@ -1,5 +1,6 @@
 const { registerUser } = require("../services/authService");
 const {loginUser}=require("../services/authService");
+const {getMe}=require("../services/authService")
 const cookieOptions={
    httpOnly: true,
   sameSite: "lax",
@@ -49,5 +50,39 @@ async function register(req, res, next) {
     next(err);
   }
 }
+async function me(req, res, next) {
+  try {
+    const user = await getMe(req.user.id);
+    res.status(200).json({ success: true, user });
+  } catch (err) {
+    next(err);
+  }
+}
+async function refresh(req, res, next) {
+  try {
+    const token = req.cookies.refreshToken;
+    if (!token) {
+      const err = new Error("No refresh token");
+      err.statusCode = 401;
+      throw err;
+    }
 
+    const accessToken = await refreshAccessToken(token);
+
+    res.cookie("accessToken", accessToken, {
+      ...cookieOptions,
+      maxAge: 15 * 60 * 1000,
+    });
+    res.status(200).json({ success: true, message: "Token refreshed" });
+  } catch (err) {
+    next(err);
+  }
+}
+
+function logout(req, res) {
+  // clear karte waqt wahi options jo set karte waqt the (maxAge ke bina)
+  res.clearCookie("accessToken", cookieOptions);
+  res.clearCookie("refreshToken", cookieOptions);
+  res.status(200).json({ success: true, message: "Logged out" });
+}
 module.exports = { register,login };

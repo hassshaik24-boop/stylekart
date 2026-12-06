@@ -73,5 +73,27 @@ async function registerUser({ name, email, password }) {
     throw err;
   }
 }
+async function getMe(userId) {
+  const user = await User.findById(userId); // password select:false hai, to nahi aayega
+  if (!user) throw httpError("User not found", 404);
+  return user;
+}
+async function refreshAccessToken(refreshToken) {
+  let decoded;
+  try {
+    decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+  } catch (err) {
+    throw httpError("Invalid or expired refresh token", 401);
+  }
 
-module.exports = { registerUser };
+  // refresh token me role nahi hai, isliye DB se latest user
+  const user = await User.findById(decoded.id);
+  if (!user) throw httpError("User not found", 401);
+
+  return jwt.sign(
+    { id: user._id, role: user.role },
+    process.env.JWT_ACCESS_SECRET,
+    { expiresIn: "15m" }
+  );
+}
+module.exports = { registerUser ,refreshAccessToken,loginUser,getMe};
