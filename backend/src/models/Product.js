@@ -1,25 +1,32 @@
 const mongoose = require("mongoose");
-// Variant Schema
-const variantSchema = new mongoose.Schema({
+// Variant Schema //s size ke color stock kitne hai 
+//m size ke blue color stock kitne hai
+const variantSchema = new mongoose.Schema(
+  {
     size: {
-        type: String,
-        required: [true, "Size is required"],
-        enum: ["XS", "S", "M", "L", "XL", "XXL"]
+      type: String,
+      required: [true, "Size is required"],
+      enum: ["XS", "S", "M", "L", "XL", "XXL"],
     },
-
     color: {
-        type: String,
-        required: [true, "Color is required"],
-        trim: true
+      type: String,
+      required: [true, "Color is required"],
+      trim: true,
+      lowercase: true, // "Blue" aur "blue" same maane jaye
     },
-
     stock: {
-        type: Number,
-        required: [true, "Stock is required"],
-        min: [0, "Stock cannot be negative"],
-        default: 0
-    }
-});
+      type: Number,
+      required: [true, "Stock is required"],
+      min: [0, "Stock cannot be negative"],
+      default: 0,
+      validate: {
+        validator: Number.isInteger,
+        message: "Stock must be a whole number",
+      },
+    },
+  },
+  { _id: false } // variant ko alag _id ki zarurat nahi
+);
 // Product Schema
 const productSchema = new mongoose.Schema({
     name: {
@@ -82,7 +89,7 @@ const productSchema = new mongoose.Schema({
         unique: true,
         trim: true,
         lowercase: true
-    },
+    },//if admin nedds to inactive product 
     isActive: {
         type: Boolean,
         default: true
