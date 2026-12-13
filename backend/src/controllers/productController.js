@@ -1,4 +1,5 @@
 const Product=require("../models/Product");
+//create product
 const createProduct=async(req,res,next)=>{
 try{
 const{name,description,brand,category,price,discountPrice,images,variants,slug}=req.body;
@@ -28,4 +29,40 @@ res.status(201).json({
 next(err);
 }
 }
-module.exports={createProduct};
+//get all product
+const getAllProducts=async(req,res,next)=>{
+    try{
+const products=await Product.find({isActive:true});
+res.status(200).json({
+    success: true,
+    count: products.length,
+    products
+});
+    }catch(err){
+next(err);
+    }
+}
+//get product by id
+const getProductById=async(req,res,next)=>{
+    try{
+const {id}=req.params;
+const product=await Product.findOne({
+    _id:id,
+    isActive:true
+});
+if(!product){
+    return res.status(404).json({
+        success:false,
+        message:"Product not found"
+    });
+}
+return res.status(200).json({
+    success: true,
+            product
+});
+
+    }catch(err){
+next(err);
+    }
+}
+module.exports={createProduct,getAllProducts,getProductById};
