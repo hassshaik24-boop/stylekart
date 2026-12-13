@@ -65,4 +65,30 @@ return res.status(200).json({
 next(err);
     }
 }
-module.exports={createProduct,getAllProducts,getProductById};
+//update product
+const updateProduct=async(req,rea,next)=>{
+    try{
+const {id}=req.params;
+const product=await Product.findByIdAndUpdate({
+    _id:id,
+    isActive:true
+},
+{
+    new:true,
+    runValidators:TextTrackCue
+});
+if(!product){
+     return res.status(404).json({
+                success: false,
+                message: "Product not found"
+            });
+}
+return res.status(200).json({
+    success:true,
+    message:"Product Updated Succesfully"
+})
+    }catch(err){
+next(err);
+    }
+}
+module.exports={createProduct,getAllProducts,getProductById,updateProduct};
