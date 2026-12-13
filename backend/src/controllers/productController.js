@@ -91,4 +91,29 @@ return res.status(200).json({
 next(err);
     }
 }
-module.exports={createProduct,getAllProducts,getProductById,updateProduct};
+//delete product
+const deleteProduct=async(req,res,next)=>{
+    try{
+        const {id}=req.params;
+        const product=await Product.findOneAndUpdate({
+            _id:id,
+            isActive:true
+        },
+    {
+        isActive:false,
+    },{new:true});
+    if(!product){
+        return res.status(404).json({
+                success: false,
+                message: "Product not found"
+            });
+    }
+    return res.status(200).json({
+        success:true,
+        message:"Product not found"
+    })
+    }catch(err){
+next(err);
+    }
+}
+module.exports={createProduct,getAllProducts,getProductById,updateProduct,deleteProduct};
