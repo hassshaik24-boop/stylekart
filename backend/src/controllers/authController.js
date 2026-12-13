@@ -85,4 +85,4 @@ function logout(req, res) {
   res.clearCookie("refreshToken", cookieOptions);
   res.status(200).json({ success: true, message: "Logged out" });
 }
-module.exports = { register,login };
+module.exports = { register,login,refresh,logout };
