@@ -8,3 +8,4 @@ router.get("/",getAllProducts);
 router.get("/:id",getProductById);
 router.patch("/:id",authMiddleware,authorize("admin"),updateProduct);
 router.delete("/:id",authMiddleware,authorize("admin"),deleteProduct);
+module.exports=router;

@@ -17,5 +17,8 @@ app.use((req,res,next)=>{
     err.statusCode=404;
     next(err);
 })
+console.log("Auth Routes:", typeof authRoutes);
+console.log("Product Routes:", typeof productRoutes);
+console.log("Error Handler:", typeof errorHandler);
 app.use(errorHandler);
 module.exports=app;
