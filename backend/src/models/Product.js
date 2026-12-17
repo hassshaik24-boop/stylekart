@@ -27,6 +27,7 @@ const variantSchema = new mongoose.Schema(
   },
   { _id: false } // variant ko alag _id ki zarurat nahi
 );
+
 // Product Schema
 const productSchema = new mongoose.Schema({
     name: {
@@ -97,7 +98,8 @@ const productSchema = new mongoose.Schema({
 }, {
     timestamps: true
 });
-
+productSchema.index({category:1,price:1});
+productSchema.index({isActive:1});
 const Product = mongoose.model("Product", productSchema);
 
 module.exports = Product;

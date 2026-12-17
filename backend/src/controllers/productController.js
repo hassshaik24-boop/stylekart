@@ -32,15 +32,27 @@ next(err);
 //get all product
 const getAllProducts=async(req,res,next)=>{
     try{
-const products=await Product.find({isActive:true});
-res.status(200).json({
-    success: true,
-    count: products.length,
-    products
-});
-    }catch(err){
-next(err);
-    }
+        //page=1&limit=10 in api
+        let page=Number(req.query.page);
+        let limit=Number(req.query.limit);
+        if(!Number.isInteger(page)||page<1)page=1;
+        if (!Number.isInteger(limit) || limit < 1) limit = 10;
+        if(limit>50)limit=50;
+        const skip=(page-1)*limit;
+        const filter={isActive:true};
+const products = await Product.find(filter).skip(skip).limit(limit);
+    const totalProducts = await Product.countDocuments(filter);
+    res.status(200).json({
+      success: true,
+      currentPage: page,
+      totalPages: Math.ceil(totalProducts / limit),
+      totalProducts,
+      count: products.length,
+      products,
+    });
+  } catch (err) {
+    next(err);
+  }
 }
 //get product by id
 const getProductById=async(req,res,next)=>{

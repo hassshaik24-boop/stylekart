@@ -7,4 +7,4 @@ router.post("/",authMiddleware,authorize("admin"),createProduct);
 router.get("/",getAllProducts);
 router.get("/:id",getProductById);
 router.patch("/:id",authMiddleware,authorize("admin"),updateProduct);
-router.delete("/:id",deleteProduct);
+router.delete("/:id",authMiddleware,authorize("admin"),deleteProduct);
