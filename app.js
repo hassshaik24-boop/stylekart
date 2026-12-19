@@ -18,9 +18,6 @@ app.use((req,res,next)=>{
     const err=new Error(`Route not found${req.originalUrl}`);
     err.statusCode=404;
     next(err);
-})
-console.log("Auth Routes:", typeof authRoutes);
-console.log("Product Routes:", typeof productRoutes);
-console.log("Error Handler:", typeof errorHandler);
+});
 app.use(errorHandler);
 module.exports=app;
