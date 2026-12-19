@@ -1,6 +1,15 @@
 const Product=require("../models/Product");
 const client=require("../config/redis");
-
+const ALLOWED_UPDATE_FIELDS = [
+  "name",
+  "description",
+  "brand",
+  "category",
+  "price",
+  "discountPrice",
+  "images",
+  "variants",
+];
 function escapeRegex(text){
     return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 }
@@ -136,31 +145,21 @@ next(err);
 
 //update product
 const updateProduct=async(req,res,next)=>{
+    const product=await Product.findOne({_id:id,isActive:true});
+    if(!product){
+        return res.status(404).json({ success: false, message: "Product not found" });
+    }
+    for(const field of ALLOWED_UPDATE_FIELDS){
+        if (req.body[field] !== undefined) {
+        product[field] = req.body[field];
+      }
+    }
+    await product.save();
     try{
-const {id}=req.params;
-const product=await Product.findOneAndUpdate(
-{
-    _id:id,
-    isActive:true
-},
-req.body,
-{
-    new:true,
-    runValidators:true
-});
-if(!product){
-     return res.status(404).json({
-                success: false,
-                message: "Product not found"
-            });
-}
-return res.status(200).json({
-    success:true,
-    message:"Product Updated Successfully",
-    product
-})
+await client.del(`product:${id}`);//deleting key value in redis
     }catch(err){
-next(err);
+console.error("Redis del failed:", redisErr.message);
+
     }
 }
 
@@ -168,26 +167,21 @@ next(err);
 const deleteProduct=async(req,res,next)=>{
     try{
         const {id}=req.params;
-        const product=await Product.findOneAndUpdate({
-            _id:id,
-            isActive:true
-        },
-    {
-        isActive:false,
-    },{new:true});
-    if(!product){
-        return res.status(404).json({
-                success: false,
-                message: "Product not found"
-            });
+       const product = await Product.findOne({ _id: id, isActive: true });
+    if (!product) {
+      return res.status(404).json({ success: false, message: "Product not found" });
     }
-    return res.status(200).json({
-        success:true,
-        message:"Product deleted successfully"
-    })
-    }catch(err){
+    product.isActive=false;
+    await product.save();
+     try {
+      await client.del(`product:${id}`);
+    } catch (redisErr) {
+      console.error("Redis del failed:", redisErr.message);
+    }
+        return res.status(200).json({ success: true, message: "Product deleted successfully" });
+}catch(err){
 next(err);
-    }
+}
 }
 
 module.exports={createProduct,getAllProducts,getProductById,updateProduct,deleteProduct};
