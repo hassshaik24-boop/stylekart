@@ -4,12 +4,14 @@ const cookieParser=require("cookie-parser");
 const CartRoutes=require("./backend/src/routes/CartRoutes")
 const authRoutes=require("./backend/src/routes/authRoute");
 const productRoutes=require("./backend/src/routes/productRoutes");
-const errorHandler=require("./backend/src/middlewares/errorHandler")
+const errorHandler=require("./backend/src/middlewares/errorHandler");
+const wishlistRoutes=require("./backend/src/routes/wishlistRoutes");
 app.use(express.json());
 app.use(cookieParser());
 app.use("/api/auth",authRoutes);
 app.use("/api/products",productRoutes);
-app.use("/api/cart",CartRoutes)
+app.use("/api/cart",CartRoutes);
+app.use("/api/wishlist",wishlistRoutes);
 app.get("/health",(req,res)=>{
     res.json({status:"ok"});
 });
