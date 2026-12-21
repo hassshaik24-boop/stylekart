@@ -3,8 +3,8 @@ const Product = require("../models/Product");
 const Order = require("../models/Order");
 const { reserveStock, restoreStock } = require("../utils/inventory");
 const ALLOWED_TRANSITIONS = {
-  pending: ["paid", "cancelled"],
-  paid: ["shipped", "cancelled"],
+  pending: ["paid", ],
+  paid: ["shipped", ],
   shipped: ["delivered"],
   delivered: [],
   cancelled: [],
@@ -103,4 +103,71 @@ const updateOrderStatus = async (req, res, next) => {
     next(err);
   }
 };
-module.exports = { createOrder,updateOrderStatus };
+// GET /api/orders
+const getMyOrders = async (req, res, next) => {
+  try {
+    let page = Number(req.query.page);
+    let limit = Number(req.query.limit);
+    if (!Number.isInteger(page) || page < 1) page = 1;
+    if (!Number.isInteger(limit) || limit < 1) limit = 10;
+    if (limit > 50) limit = 50;
+    const skip = (page - 1) * limit;
+
+    const filter = { user: req.user.id }; // sirf apne orders
+
+    const orders = await Order.find(filter)
+      .sort({ createdAt: -1, _id: 1 })
+      .skip(skip)
+      .limit(limit);
+    const totalOrders = await Order.countDocuments(filter);
+
+    return res.status(200).json({
+      success: true,
+      currentPage: page,
+      totalPages: Math.ceil(totalOrders / limit),
+      totalOrders,
+      orders,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+// GET /api/orders/:id
+const getOrderById = async (req, res, next) => {
+  try {
+    // user bhi filter me: dusre ka order nahi dikhega
+    const order = await Order.findOne({ _id: req.params.id, user: req.user.id });
+    if (!order) {
+      return res.status(404).json({ success: false, message: "Order not found" });
+    }
+    return res.status(200).json({ success: true, order });
+  } catch (err) {
+    next(err);
+  }
+};
+const cancleOrder=async(req,res,next)=>{
+  try{
+const order=await Order.findOneAndUpdate(
+  {
+    _id:req.params.id,
+    user:req.user.id,
+    status:{$in:["pending","paid"]},
+  },
+    {status:"cancelled"},
+    {new:true}
+);
+if(!order){
+ return res.status(400).json({
+        success: false,
+        message: "Order not found or cannot be cancelled",
+      });
+}
+for(const item of order.item){
+ await restoreStock(item.product, item.variantId, item.quantity);
+    }
+   return res.status(200).json({ success: true, message: "Order cancelled", order });
+  } catch (err) {
+    next(err);
+  }
+}
+module.exports = {cancelOrder, createOrder, updateOrderStatus, getMyOrders, getOrderById };

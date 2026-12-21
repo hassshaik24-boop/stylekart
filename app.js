@@ -1,6 +1,7 @@
 const express=require("express");
 const app=express();
 const cookieParser=require("cookie-parser");
+const reviewRoutes=require("./backend/src/routes/reviewRoutes")
 const CartRoutes=require("./backend/src/routes/CartRoutes")
 const authRoutes=require("./backend/src/routes/authRoute");
 const productRoutes=require("./backend/src/routes/productRoutes");
@@ -9,6 +10,7 @@ const wishlistRoutes=require("./backend/src/routes/wishlistRoutes");
 app.use(express.json());
 app.use(cookieParser());
 app.use("/api/auth",authRoutes);
+app.use("/api/reviews",reviewRoutes);
 app.use("/api/products",productRoutes);
 app.use("/api/cart",CartRoutes);
 app.use("/api/wishlist",wishlistRoutes);
