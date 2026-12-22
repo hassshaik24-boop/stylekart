@@ -35,4 +35,51 @@ catch(err){
 next(err);
 }
 }
-module.exports={createReview}
+
+// GET /api/reviews/product/:productId (public)
+const getProductReviews = async (req, res, next) => {
+  try {
+    const { productId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(productId)) {
+      return res.status(400).json({ success: false, message: "Invalid product id" });
+    }
+
+    let page = Number(req.query.page);
+    let limit = Number(req.query.limit);
+    if (!Number.isInteger(page) || page < 1) page = 1;
+    if (!Number.isInteger(limit) || limit < 1) limit = 10;
+    if (limit > 50) limit = 50;
+    const skip = (page - 1) * limit;
+
+    const objectId = new mongoose.Types.ObjectId(productId);
+
+    // average + count, database se
+    const stats = await Review.aggregate([
+      { $match: { product: objectId } },
+      { $group: { _id: null, avgRating: { $avg: "$rating" }, totalReviews: { $sum: 1 } } },
+    ]);
+
+    const avgRating = stats.length ? Math.round(stats[0].avgRating * 10) / 10 : 0;
+    const totalReviews = stats.length ? stats[0].totalReviews : 0;
+
+    const reviews = await Review.find({ product: objectId })
+      .populate("user", "name") // email/password kabhi nahi
+      .sort({ createdAt: -1, _id: 1 })
+      .skip(skip)
+      .limit(limit);
+
+    return res.status(200).json({
+      success: true,
+      avgRating,
+      totalReviews,
+      currentPage: page,
+      totalPages: Math.ceil(totalReviews / limit),
+      reviews,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { createReview, getProductReviews };
